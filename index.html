@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pátio de Caminhões</title>
+  <style>
+    :root{
+      --bg:#0b1220;--card:#111827;--text:#e5e7eb;--muted:#94a3b8;
+      --border:#233149;--accent:#22c55e;--accent2:#16a34a;--danger:#ef4444;
+      --secondary:#334155;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#08101d,#0b1220 40%,#0a1324 100%);color:var(--text)}
+    .wrap{max-width:1100px;margin:0 auto;padding:24px}
+    .header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+    .title h1{margin:0;font-size:30px}
+    .title p{margin:6px 0 0;color:var(--muted)}
+    .badge{padding:8px 12px;border:1px solid #14532d;border-radius:999px;background:rgba(34,197,94,.12);color:#86efac;font-size:13px;font-weight:700}
+
+    .tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+    .tab-btn{
+      border:1px solid var(--border);background:#0f172a;color:var(--text);
+      border-radius:12px;padding:12px 16px;font-weight:800;cursor:pointer;
+    }
+    .tab-btn.active{background:var(--accent);color:#052e16;border-color:#166534}
+    .panel{display:none}
+    .panel.active{display:block}
+
+    .card{background:linear-gradient(180deg,rgba(17,24,39,.98),rgba(15,23,42,.98));border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.28)}
+    .card h2{margin:0 0 14px;font-size:20px}
+    label{display:block;margin:12px 0 6px;font-weight:700;font-size:14px}
+    input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #334155;background:#09111f;color:var(--text);outline:none;font-size:14px}
+    input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(34,197,94,.14)}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+    button{border:0;border-radius:12px;padding:12px 16px;font-weight:800;cursor:pointer}
+    .primary{background:var(--accent);color:#052e16}
+    .primary:hover{background:var(--accent2);color:white}
+    .secondary{background:var(--secondary);color:white}
+    .danger{background:var(--danger);color:white}
+
+    .searchbar{display:grid;grid-template-columns:1fr auto auto;gap:10px;margin-bottom:16px}
+    .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+    .kpi{background:#0a1324;border:1px solid var(--border);border-radius:14px;padding:14px}
+    .kpi .n{font-size:26px;font-weight:900;margin-top:4px}
+    .kpi .l{color:var(--muted);font-size:13px}
+
+    .table-wrap{overflow:auto;border:1px solid var(--border);border-radius:14px;background:#09111f}
+    table{width:100%;border-collapse:collapse;min-width:900px}
+    th,td{padding:12px;border-bottom:1px solid #1f2937;text-align:left;font-size:14px}
+    th{background:#0f172a;position:sticky;top:0}
+    .msg{min-height:22px;margin-top:10px;font-size:14px}
+    .ok{color:#86efac}.err{color:#fca5a5}
+    .empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed #334155;border-radius:14px;background:#09111f}
+    .foot{margin-top:12px;color:var(--muted);font-size:12px;line-height:1.5}
+    @media (max-width:980px){.summary{grid-template-columns:1fr}.searchbar{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="title">
+        <h1>Pátio de Caminhões</h1>
+        <p>Cadastro e consulta de motoristas e placas no pátio</p>
+      </div>
+      <div class="badge">Com abas + exportação para Excel</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="cadastro">Cadastro</button>
+      <button class="tab-btn" data-tab="consulta">Consulta</button>
+    </div>
+
+    <section id="panel-cadastro" class="panel active">
+      <div class="card">
+        <h2>Novo cadastro</h2>
+        <form id="form">
+          <label>Nome</label>
+          <input id="nome" required placeholder="Ex.: João da Silva" />
+
+          <label>Empresa</label>
+          <input id="empresa" required placeholder="Ex.: Transportadora Alpha" />
+
+          <label>Telefone</label>
+          <input id="telefone" required placeholder="Ex.: (11) 99999-9999" />
+
+          <label>Placa</label>
+          <input id="placa" required placeholder="Ex.: ABC1D23" />
+
+          <label>Placa da carreta</label>
+          <input id="placaCarreta" required placeholder="Ex.: XYZ9K87" />
+
+          <div class="actions">
+            <button class="primary" type="submit">Salvar cadastro</button>
+            <button class="secondary" type="reset">Limpar</button>
+          </div>
+          <div id="msg" class="msg"></div>
+        </form>
+      </div>
+    </section>
+
+    <section id="panel-consulta" class="panel">
+      <div class="card">
+        <h2>Consulta</h2>
+
+        <div class="summary">
+          <div class="kpi">
+            <div class="l">Cadastros totais</div>
+            <div class="n" id="kpiTotal">0</div>
+          </div>
+          <div class="kpi">
+            <div class="l">Empresas únicas</div>
+            <div class="n" id="kpiEmpresas">0</div>
+          </div>
+          <div class="kpi">
+            <div class="l">Resultado da busca</div>
+            <div class="n" id="kpiBusca">0</div>
+          </div>
+        </div>
+
+        <div class="searchbar">
+          <input id="search" placeholder="Buscar por placa, nome, empresa ou telefone" />
+          <button class="primary" id="btnBuscar" type="button">Buscar</button>
+          <button class="secondary" id="btnLimpar" type="button">Limpar</button>
+        </div>
+
+        <div id="tableArea"></div>
+
+        <div class="actions">
+          <button class="primary" id="btnExcel" type="button">Exportar Excel</button>
+          <button class="secondary" id="btnExportarJson" type="button">Exportar JSON</button>
+          <button class="secondary" id="btnImportar" type="button">Importar JSON</button>
+          <input type="file" id="arquivoImportacao" accept=".json" hidden />
+          <button class="danger" id="btnApagarTudo" type="button">Apagar tudo</button>
+        </div>
+
+        <div class="foot">
+          O arquivo exportado em Excel é gerado em formato compatível com o Excel (.xls).
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "patio_caminhoes_abas_excel_v1";
+
+    const form = document.getElementById("form");
+    const msg = document.getElementById("msg");
+    const search = document.getElementById("search");
+    const tableArea = document.getElementById("tableArea");
+    const kpiTotal = document.getElementById("kpiTotal");
+    const kpiEmpresas = document.getElementById("kpiEmpresas");
+    const kpiBusca = document.getElementById("kpiBusca");
+    const btnExportarJson = document.getElementById("btnExportarJson");
+    const btnImportar = document.getElementById("btnImportar");
+    const btnExcel = document.getElementById("btnExcel");
+    const arquivoImportacao = document.getElementById("arquivoImportacao");
+    const btnApagarTudo = document.getElementById("btnApagarTudo");
+
+    function switchTab(tab){
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      document.querySelectorAll(".panel").forEach(panel => panel.classList.remove("active"));
+      document.getElementById("panel-" + tab).classList.add("active");
+      if (tab === "consulta") render();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    function setMessage(text, type="ok"){
+      msg.textContent = text;
+      msg.className = "msg " + (type === "ok" ? "ok" : "err");
+      setTimeout(() => {
+        if (msg.textContent === text) msg.textContent = "";
+      }, 3000);
+    }
+
+    function getRecords(){
+      try{
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      }catch{
+        return [];
+      }
+    }
+
+    function saveRecords(records){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function normalize(text){
+      return String(text || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+    }
+
+    function normalizePlate(text){
+      return String(text || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    }
+
+    function escapeHtml(v){
+      return String(v ?? "")
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
+
+    function makeId(){
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    function filteredRecords(){
+      const records = getRecords();
+      const term = normalize(search.value);
+      const termPlate = normalizePlate(search.value);
+
+      return records.filter(r => {
+        const joined = normalize([r.nome, r.empresa, r.telefone, r.placa, r.placaCarreta].join(" "));
+        const plates = normalizePlate((r.placa || "") + " " + (r.placaCarreta || ""));
+        return !term || joined.includes(term) || plates.includes(termPlate);
+      });
+    }
+
+    function render(){
+      const all = getRecords().sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+      const records = filteredRecords().sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+      kpiTotal.textContent = all.length;
+      kpiBusca.textContent = records.length;
+      kpiEmpresas.textContent = new Set(all.map(r => normalize(r.empresa)).filter(Boolean)).size;
+
+      if (!records.length){
+        tableArea.innerHTML = '<div class="empty">Nenhum cadastro encontrado.</div>';
+        return;
+      }
+
+      tableArea.innerHTML = `
+        <div class="table-wrap">
+          <table id="exportTable">
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Empresa</th>
+                <th>Telefone</th>
+                <th>Placa</th>
+                <th>Placa da carreta</th>
+                <th>Cadastrado em</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${records.map(r => `
+                <tr>
+                  <td>${escapeHtml(r.nome)}</td>
+                  <td>${escapeHtml(r.empresa)}</td>
+                  <td>${escapeHtml(r.telefone)}</td>
+                  <td>${escapeHtml(r.placa)}</td>
+                  <td>${escapeHtml(r.placaCarreta)}</td>
+                  <td>${new Date(r.createdAt).toLocaleString("pt-BR")}</td>
+                  <td><button class="danger" onclick="removeRecord('${r.id}')">Excluir</button></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    window.removeRecord = function(id){
+      const ok = confirm("Deseja excluir este cadastro?");
+      if (!ok) return;
+      const next = getRecords().filter(r => r.id !== id);
+      saveRecords(next);
+      render();
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const record = {
+        id: makeId(),
+        nome: document.getElementById("nome").value.trim(),
+        empresa: document.getElementById("empresa").value.trim(),
+        telefone: document.getElementById("telefone").value.trim(),
+        placa: normalizePlate(document.getElementById("placa").value),
+        placaCarreta: normalizePlate(document.getElementById("placaCarreta").value),
+        createdAt: new Date().toISOString()
+      };
+
+      if (!record.nome || !record.empresa || !record.telefone || !record.placa || !record.placaCarreta){
+        setMessage("Preencha todos os campos.", "err");
+        return;
+      }
+
+      const records = getRecords();
+      records.push(record);
+      saveRecords(records);
+      form.reset();
+      setMessage("Cadastro salvo com sucesso.", "ok");
+      switchTab("consulta");
+    });
+
+    document.getElementById("btnBuscar").addEventListener("click", render);
+    document.getElementById("btnLimpar").addEventListener("click", () => {
+      search.value = "";
+      render();
+    });
+
+    search.addEventListener("input", render);
+
+    btnExportarJson.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(getRecords(), null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "cadastros_patio.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    btnExcel.addEventListener("click", () => {
+      const records = filteredRecords();
+      if (!records.length){
+        alert("Não há dados para exportar.");
+        return;
+      }
+
+      const rows = records.map(r => `
+        <tr>
+          <td>${escapeHtml(r.nome)}</td>
+          <td>${escapeHtml(r.empresa)}</td>
+          <td>${escapeHtml(r.telefone)}</td>
+          <td style="mso-number-format:'\\@';">${escapeHtml(r.placa)}</td>
+          <td style="mso-number-format:'\\@';">${escapeHtml(r.placaCarreta)}</td>
+          <td>${new Date(r.createdAt).toLocaleString("pt-BR")}</td>
+        </tr>
+      `).join("");
+
+      const excelHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="UTF-8">
+          <!--[if gte mso 9]><xml>
+          <x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Cadastros</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook>
+          </xml><![endif]-->
+        </head>
+        <body>
+          <table border="1">
+            <tr>
+              <th>Nome</th>
+              <th>Empresa</th>
+              <th>Telefone</th>
+              <th>Placa</th>
+              <th>Placa da carreta</th>
+              <th>Cadastrado em</th>
+            </tr>
+            ${rows}
+          </table>
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob([excelHtml], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "cadastros_patio.xls";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    btnImportar.addEventListener("click", () => arquivoImportacao.click());
+
+    arquivoImportacao.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try{
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!Array.isArray(data)) throw new Error();
+        saveRecords(data);
+        render();
+        alert("Importação concluída.");
+      }catch{
+        alert("Arquivo inválido.");
+      }finally{
+        arquivoImportacao.value = "";
+      }
+    });
+
+    btnApagarTudo.addEventListener("click", () => {
+      const ok = confirm("Deseja apagar todos os cadastros?");
+      if (!ok) return;
+      localStorage.removeItem(STORAGE_KEY);
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
